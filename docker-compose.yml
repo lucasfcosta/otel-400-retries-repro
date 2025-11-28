@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  otel-rejector-429:
+    image: hashicorp/http-echo:latest
+    command:
+      - "-status-code=429"
+      - "-text=OTel data rejected"
+      - "-listen=:4319"
+    ports:
+      - "4319:4319"
+    restart: unless-stopped
+
+  otel-rejector-400:
+    image: hashicorp/http-echo:latest
+    command:
+      - "-status-code=400"
+      - "-text=OTel data rejected"
+      - "-listen=:4320"
+    ports:
+      - "4320:4320"
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    container_name: otel-collector
+    command:
+      - "--config=/etc/otel-config-429.yml"
+    volumes:
+      - ./otel-config-429.yaml:/etc/otel-config-429.yml:ro
+      - ./otel-config-400.yaml:/etc/otel-config-400.yml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "55681:55681"
+      - "8889:8889"
+    depends_on:
+      - otel-rejector-429
+      - otel-rejector-400
+    restart: unless-stopped
